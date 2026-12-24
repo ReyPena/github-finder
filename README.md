@@ -20,6 +20,7 @@ npm start
 Then open http://localhost:4200.
 
 - `npm test` runs the unit tests. They use a mocked API.
+- `npm run lint` checks the code with ESLint and Prettier.
 - `npm run build` writes the site to `dist/github-finder/browser`. Any static host can serve that folder, including from a subpath such as GitHub Pages.
 
 ## GitHub's request limit
