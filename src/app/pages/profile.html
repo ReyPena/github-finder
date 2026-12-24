@@ -1,0 +1,117 @@
+<section class="hero">
+  <app-lens
+    [avatar]="user.hasValue() ? user.value().avatar_url : undefined"
+    [login]="user.hasValue() ? user.value().login : undefined"
+    [searching]="user.isLoading()"
+    [missing]="!!user.error()"
+  />
+  <div class="who" aria-live="polite">
+    @if (user.hasValue()) {
+      @let person = user.value();
+      <h1>{{ person.name || person.login }}</h1>
+      <p>
+        <a [href]="person.html_url">{{ person.login }}</a>
+      </p>
+      @if (person.email) {
+        <p>
+          <a [href]="'mailto:' + person.email">{{ person.email }}</a>
+        </p>
+      }
+      <app-user-counts [user]="person" />
+      <app-save-button [user]="person" />
+    } @else {
+      <h1>{{ id() }}</h1>
+      @if (user.error()) {
+        <app-error-message [error]="user.error()" [login]="id()" (retry)="user.reload()" />
+      } @else {
+        <p>Loading profile</p>
+      }
+    }
+  </div>
+</section>
+
+@if (user.hasValue()) {
+  <div class="content">
+    @if (repos.error()) {
+      <h2>Repositories</h2>
+      <app-error-message [error]="repos.error()" (retry)="repos.reload()" />
+    } @else if (!repos.hasValue()) {
+      <p class="note" role="status">Loading repositories</p>
+    } @else if (repos.value().done && !repos.value().repos.length) {
+      <h2>Repositories</h2>
+      <p class="note">{{ user.value().login }} has no public repositories yet.</p>
+    } @else {
+      @let list = repos.value();
+      <section aria-labelledby="languages">
+        <h2 id="languages">Languages</h2>
+        @if (scan.hasValue() && scan.value().done) {
+          @if (rows().length) {
+            <app-language-breakdown [rows]="rows()" />
+            @if (!scan.value().error) {
+              <p class="note">{{ scanNote() }}</p>
+            }
+          } @else if (!scan.value().error) {
+            <p class="note">GitHub has not detected any languages in these repositories.</p>
+          }
+          @if (scan.value().error) {
+            <p class="note">
+              Only {{ scan.value().read }} of {{ scan.value().total }} repositories could be
+              measured.
+            </p>
+            <app-error-message [error]="scan.value().error" (retry)="scan.reload()" />
+          }
+        } @else {
+          <p class="note" role="status">
+            @if (scan.hasValue()) {
+              Measuring languages, {{ scan.value().read }} of {{ scan.value().total }} repositories
+            } @else {
+              Loading repositories, {{ list.repos.length }} so far
+            }
+          </p>
+        }
+      </section>
+
+      <section aria-labelledby="repos">
+        <h2 id="repos">Repositories</h2>
+        @if (list.error) {
+          <p class="note">Only the first {{ list.repos.length }} repositories could be loaded.</p>
+          <app-error-message [error]="list.error" (retry)="repos.reload()" />
+        } @else if (list.done && list.repos.length < user.value().public_repos) {
+          <p class="note">
+            Showing the {{ list.repos.length | number }} most recently pushed of
+            {{ user.value().public_repos | number }}.
+          </p>
+        }
+        <ul>
+          @for (repo of shownRepos(); track repo.id) {
+            <li>
+              <h3>
+                <a [href]="repo.html_url">{{ repo.name }}</a>
+              </h3>
+              <p [class.note]="!repo.description">{{ repo.description || 'No description' }}</p>
+              <p class="meta">
+                @if (repo.language) {
+                  <span>{{ repo.language }}</span>
+                }
+                @if (repo.fork) {
+                  <span>Fork</span>
+                }
+                <a
+                  [href]="repo.zip"
+                  rel="nofollow"
+                  [attr.aria-label]="'Download ZIP of ' + repo.name"
+                  >Download ZIP</a
+                >
+              </p>
+            </li>
+          }
+        </ul>
+        @if (hiddenCount() > 0) {
+          <button type="button" class="button" (click)="showMore()">
+            Show more ({{ hiddenCount() }} left)
+          </button>
+        }
+      </section>
+    }
+  </div>
+}

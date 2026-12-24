@@ -1,0 +1,90 @@
+form {
+  max-width: 32rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  gap: 0.5rem;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 1.1rem;
+  border: 3px solid var(--ink);
+  border-radius: 2rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.invalid {
+  min-height: 1.5em;
+  margin: 0.35rem 0 0;
+  font-weight: 600;
+}
+
+.result {
+  min-height: 11rem;
+  margin-top: 0.75rem;
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  app-user-counts {
+    margin-top: 0.75rem;
+    display: block;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+
+  img {
+    display: block;
+    border-radius: 50%;
+    background: var(--mist);
+  }
+
+  h3,
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 62rem) {
+  li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+
+    app-user-counts {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+}
