@@ -2,6 +2,8 @@
 
 Look up a GitHub user and see their profile, their public repositories and the languages they write in. You can save users to come back to; they stay in your browser.
 
+**[Try it here](https://reypena.github.io/github-finder/)**
+
 ![The profile page for octocat, with language charts and a repository list](docs/profile.png)
 
 I first built this in 2016 with AngularJS, jQuery and Express. It is now a static Angular app with no server.
