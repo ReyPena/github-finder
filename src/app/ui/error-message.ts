@@ -24,6 +24,14 @@ import { ApiError } from '../github/api-error';
           }
         </p>
       }
+      @case ('slow-down') {
+        <p>
+          <strong>GitHub asked for a pause.</strong> It got too many requests in a short time.
+          @if (problem().retryAt; as time) {
+            Try again after {{ time | date: 'shortTime' }}.
+          }
+        </p>
+      }
       @case ('offline') {
         <p><strong>GitHub could not be reached.</strong> Check your connection.</p>
       }

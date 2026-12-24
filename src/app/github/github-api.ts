@@ -15,8 +15,8 @@ import {
   tap,
   throwError,
 } from 'rxjs';
-import { ApiError } from './api-error';
-import { GithubRepo, GithubUser, LanguageBytes } from './models';
+import { ApiError, ApiErrorKind } from './api-error';
+import { GithubRepo, GithubUser, isLanguageBytes, LanguageBytes, toUser } from './models';
 
 const API = 'https://api.github.com/users/';
 const PAGE_SIZE = 100;
@@ -25,6 +25,8 @@ export const MAX_PAGES = 5;
 /** Languages cost one request per repository, and GitHub allows 60 requests an hour. */
 export const MAX_LANGUAGE_REPOS = 20;
 const PARALLEL_REQUESTS = 5;
+/** Errors that the next repository would run into as well. */
+const STOPS_SCAN: readonly ApiErrorKind[] = ['rate-limit', 'slow-down', 'offline'];
 
 export interface RepoList {
   repos: GithubRepo[];
@@ -50,9 +52,12 @@ export class GithubApi {
   private readonly http = inject(HttpClient);
 
   getUser(login: string): Observable<GithubUser> {
-    return this.http
-      .get<GithubUser>(API + encodeURIComponent(login))
-      .pipe(catchError((error) => throwError(() => ApiError.from(error))));
+    // Browsers resolve dot segments even when escaped, which would ask for another endpoint.
+    if (login === '.' || login === '..') return throwError(() => new ApiError('not-found'));
+    return this.http.get<unknown>(API + encodeURIComponent(login)).pipe(
+      map((body) => toUser(body) ?? malformed()),
+      catchError((error) => throwError(() => ApiError.from(error))),
+    );
   }
 
   /** Emits the growing list after each page, most recently pushed first. */
@@ -64,7 +69,7 @@ export class GithubApi {
         .pipe(
           map((repos) => ({
             page,
-            repos,
+            repos: Array.isArray(repos) ? repos : malformed(),
             done: repos.length < PAGE_SIZE || page === MAX_PAGES,
             error: null as ApiError | null,
           })),
@@ -80,7 +85,11 @@ export class GithubApi {
       expand((result) => (result.done ? EMPTY : getPage(result.page + 1))),
       scan(
         (list: RepoList, { repos, done, error }) => ({
-          repos: [...list.repos, ...repos],
+          // A push between two requests can move a repository onto the next page as well.
+          repos: [
+            ...list.repos,
+            ...repos.filter((repo) => !list.repos.some(({ id }) => id === repo.id)),
+          ],
           done,
           error,
         }),
@@ -112,7 +121,7 @@ export class GithubApi {
       ),
       scan((state: LanguageScan, { bytes, error }) => {
         finished++;
-        const fatal = error?.kind === 'rate-limit' || error?.kind === 'offline';
+        const fatal = error !== null && STOPS_SCAN.includes(error.kind);
         return {
           ...state,
           bytes: bytes ? addBytes(state.bytes, bytes) : state.bytes,
@@ -131,10 +140,15 @@ export class GithubApi {
     const key = `languages:${repo.id}:${repo.pushed_at}`;
     const cached = readCache(key);
     if (cached) return of(cached);
-    return this.http
-      .get<LanguageBytes>(repo.languages_url)
-      .pipe(tap((bytes) => writeCache(key, bytes)));
+    return this.http.get<unknown>(repo.languages_url).pipe(
+      map((body) => (isLanguageBytes(body) ? body : malformed())),
+      tap((bytes) => writeCache(key, bytes)),
+    );
   }
+}
+
+function malformed(): never {
+  throw new ApiError('other');
 }
 
 function addBytes(a: LanguageBytes, b: LanguageBytes): LanguageBytes {
@@ -145,7 +159,8 @@ function addBytes(a: LanguageBytes, b: LanguageBytes): LanguageBytes {
 
 function readCache(key: string): LanguageBytes | null {
   try {
-    return JSON.parse(sessionStorage.getItem(key) ?? 'null');
+    const cached: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+    return isLanguageBytes(cached) ? cached : null;
   } catch {
     return null;
   }

@@ -64,6 +64,37 @@ describe('GithubApi', () => {
       const error = errorFor((url) => http.expectOne(url).error(new ProgressEvent('error')));
       expect(error.kind).toBe('offline');
     });
+
+    it('waits a minute for a secondary limit, not for the hourly reset', () => {
+      const before = Date.now();
+      const error = errorFor((url) =>
+        http.expectOne(url).flush(
+          { message: 'You have exceeded a secondary rate limit.' },
+          {
+            status: 403,
+            statusText: 'Forbidden',
+            headers: { 'x-ratelimit-remaining': '41', 'x-ratelimit-reset': '1800000000' },
+          },
+        ),
+      );
+      expect(error.kind).toBe('slow-down');
+      const wait = error.retryAt!.getTime() - before;
+      expect(wait).toBeGreaterThanOrEqual(60_000);
+      expect(wait).toBeLessThan(70_000);
+    });
+
+    // The browser would resolve these to other endpoints: "/users/.." is the API's root.
+    it.each(['.', '..'])('does not send the path segment "%s"', (login) => {
+      let caught: unknown;
+      api.getUser(login).subscribe({ error: (error) => (caught = error) });
+      http.expectNone(() => true);
+      expect((caught as ApiError).kind).toBe('not-found');
+    });
+
+    it.each([null, [], {}, { login: 7 }])('rejects an answer that is not a user: %j', (body) => {
+      const error = errorFor((url) => http.expectOne(url).flush(body));
+      expect(error.kind).toBe('other');
+    });
   });
 
   describe('getRepos', () => {
@@ -93,6 +124,23 @@ describe('GithubApi', () => {
       expect(list.repos.length).toBe(100);
       expect(list.done).toBe(true);
       expect(list.error?.kind).toBe('rate-limit');
+    });
+
+    it('keeps the first page when a later one is malformed', () => {
+      let list!: RepoList;
+      api.getRepos('ada').subscribe({ next: (value) => (list = value), error: () => undefined });
+      page(1).flush(repos(100));
+      page(2).flush({ message: 'not a list' });
+      expect(list).toMatchObject({ done: true, error: { kind: 'other' } });
+      expect(list.repos.length).toBe(100);
+    });
+
+    it('lists a repository once when a push moves it to the next page', () => {
+      let list!: RepoList;
+      api.getRepos('ada').subscribe((value) => (list = value));
+      page(1).flush(repos(100));
+      page(2).flush(repos(5, 99));
+      expect(list.repos.map((repo) => repo.id)).toEqual(repos(104).map((repo) => repo.id));
     });
   });
 
@@ -146,6 +194,18 @@ describe('GithubApi', () => {
       expect(languages()).toEqual([]);
       expect(scan).toMatchObject({ bytes: { Go: 7 }, done: true });
     });
+
+    it.each(['3', '{"Go":"lots"}', '[1]'])(
+      'asks again when the cached answer is bad: %s',
+      (bad) => {
+        const [repo] = repos(1);
+        sessionStorage.setItem(`languages:${repo.id}:${repo.pushed_at}`, bad);
+        let scan!: LanguageScan;
+        api.scanLanguages([repo]).subscribe((value) => (scan = value));
+        languages()[0].flush({ Go: 7 });
+        expect(scan).toMatchObject({ bytes: { Go: 7 }, read: 1 });
+      },
+    );
 
     it('finishes at once with no repositories', () => {
       let scan!: LanguageScan;
