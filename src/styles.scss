@@ -1,0 +1,127 @@
+@use '@fontsource-variable/gabarito/wght.css' as gabarito;
+@use '@fontsource-variable/atkinson-hyperlegible-next/wght.css' as atkinson;
+
+:root {
+  color-scheme: light;
+  --sun: #ffcf33;
+  --ink: #1b1b1f;
+  --paper: #ffffff;
+  --mist: #f1f2f5;
+  --line: #d5d7dd;
+  --soft: #5a5d66;
+  --link: #1d4fb8;
+  --display: 'Gabarito Variable', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    1.0625rem/1.5 'Atkinson Hyperlegible Next Variable',
+    sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h1 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(2.1rem, 1.4rem + 2.6vw, 3.4rem);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  margin: 0 0 1.5rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(8rem, 19rem) minmax(0, 1fr);
+  gap: 2rem clamp(1.5rem, 5vw, 4.5rem);
+  align-items: center;
+  padding: 3rem clamp(1.25rem, 5vw, 4rem);
+  background: var(--sun);
+}
+
+.content {
+  max-width: 76rem;
+  padding: 3rem clamp(1.25rem, 5vw, 4rem) 5rem;
+}
+
+.hero h2 a {
+  color: inherit;
+}
+
+.note {
+  color: var(--soft);
+}
+
+.button {
+  display: inline-block;
+  padding: 0.6rem 1.3rem;
+  border: 3px solid var(--ink);
+  border-radius: 2rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 1rem/1.5 var(--display);
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-pressed] {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  &.quiet {
+    padding: 0.3rem 1rem;
+    border-width: 2px;
+    background: transparent;
+    color: var(--ink);
+
+    &:hover {
+      background: var(--mist);
+    }
+  }
+}
+
+@media (max-width: 50rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 1.5rem 2rem;
+
+    app-lens {
+      width: 9.5rem;
+    }
+  }
+}
