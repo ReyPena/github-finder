@@ -27,4 +27,20 @@ describe('SavedUsers', () => {
     localStorage.setItem('usersLocal', value);
     expect(TestBed.inject(SavedUsers).users()).toEqual([]);
   });
+
+  it('repairs a saved user with missing or wrong fields', () => {
+    localStorage.setItem('usersLocal', JSON.stringify([{ login: 'ada', avatar_url: 5 }]));
+    expect(TestBed.inject(SavedUsers).users()).toEqual([
+      fakeUser({ name: null, avatar_url: '', public_repos: 0, followers: 0, following: 0 }),
+    ]);
+  });
+
+  it('keeps users that another tab saved', () => {
+    const saved = TestBed.inject(SavedUsers);
+    const other = fakeUser({ login: 'grace' });
+    localStorage.setItem('usersLocal', JSON.stringify([other]));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'usersLocal' }));
+    saved.save(fakeUser());
+    expect(stored()).toEqual([other, fakeUser()]);
+  });
 });
