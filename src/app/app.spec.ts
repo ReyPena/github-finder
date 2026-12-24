@@ -116,6 +116,34 @@ describe('pages', () => {
     expect(text()).toContain('repo-1');
   });
 
+  it('says when some repositories could not be measured', async () => {
+    await harness.navigateByUrl('/profile/ada');
+    await answer('users/ada', fakeUser());
+    await answer('users/ada/repos', [fakeRepo(1, { language: null })]);
+    await answer('repos/ada/repo-1/languages', {}, { status: 502, statusText: 'Bad Gateway' });
+    expect(text()).toContain('Only 0 of 1 repositories could be measured');
+    expect(text()).not.toContain('has not detected any languages');
+  });
+
+  it('drops the old answer when a new search overtakes it', async () => {
+    await harness.navigateByUrl('/?user=ada');
+    const slow = http.expectOne('https://api.github.com/users/ada');
+    await search('grace');
+    expect(slow.cancelled).toBe(true);
+    await answer('users/grace', fakeUser({ login: 'grace', name: 'Grace H' }));
+    expect(page().querySelector('.result h2')?.textContent).toContain('Grace H');
+  });
+
+  it('escapes odd branch names in download links', async () => {
+    await harness.navigateByUrl('/profile/ada');
+    await answer('users/ada', fakeUser());
+    const repo = fakeRepo(1, { fork: true, default_branch: 'fix/#12' });
+    await answer('users/ada/repos', [repo]);
+    expect(page().querySelector('a[rel=nofollow]')?.getAttribute('href')).toBe(
+      'https://github.com/ada/repo-1/archive/refs/heads/fix/%2312.zip',
+    );
+  });
+
   it('shows long lists in steps', async () => {
     await harness.navigateByUrl('/profile/ada');
     await answer('users/ada', fakeUser());

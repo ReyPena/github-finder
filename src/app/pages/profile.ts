@@ -11,6 +11,11 @@ import { UserCounts } from '../ui/user-counts';
 
 const REPOS_SHOWN = 30;
 
+/** Escapes everything but the slashes. encodeURI would leave # and ? in place. */
+function escapePath(path: string): string {
+  return path.split('/').map(encodeURIComponent).join('/');
+}
+
 @Component({
   selector: 'app-profile',
   imports: [DecimalPipe, ErrorMessage, LanguageBreakdown, Lens, SaveButton, UserCounts],
@@ -78,7 +83,7 @@ export class Profile {
       .slice(0, this.limit())
       .map((repo) => ({
         ...repo,
-        zip: `${repo.html_url}/archive/refs/heads/${encodeURI(repo.default_branch)}.zip`,
+        zip: `${repo.html_url}/archive/refs/heads/${escapePath(repo.default_branch)}.zip`,
       })),
   );
   protected readonly hiddenCount = computed(

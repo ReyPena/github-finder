@@ -34,7 +34,7 @@
   <div class="content">
     @if (repos.error()) {
       <h2>Repositories</h2>
-      <app-error-message [error]="repos.error()" (retry)="repos.reload()" />
+      <app-error-message [error]="repos.error()" [login]="id()" (retry)="repos.reload()" />
     } @else if (!repos.hasValue()) {
       <p class="note" role="status">Loading repositories</p>
     } @else if (repos.value().done && !repos.value().repos.length) {
@@ -47,18 +47,19 @@
         @if (scan.hasValue() && scan.value().done) {
           @if (rows().length) {
             <app-language-breakdown [rows]="rows()" />
-            @if (!scan.value().error) {
-              <p class="note">{{ scanNote() }}</p>
-            }
-          } @else if (!scan.value().error) {
-            <p class="note">GitHub has not detected any languages in these repositories.</p>
           }
-          @if (scan.value().error) {
+          @if (scan.value().read < scan.value().total) {
             <p class="note">
               Only {{ scan.value().read }} of {{ scan.value().total }} repositories could be
               measured.
             </p>
-            <app-error-message [error]="scan.value().error" (retry)="scan.reload()" />
+            @if (scan.value().error) {
+              <app-error-message [error]="scan.value().error" (retry)="scan.reload()" />
+            }
+          } @else if (rows().length) {
+            <p class="note">{{ scanNote() }}</p>
+          } @else {
+            <p class="note">GitHub has not detected any languages in these repositories.</p>
           }
         } @else {
           <p class="note" role="status">
