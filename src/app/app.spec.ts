@@ -67,6 +67,27 @@ describe('pages', () => {
     expect(button('Save')).toBeTruthy();
   });
 
+  it('offers well-known users and asks GitHub only when one is chosen', async () => {
+    await harness.navigateByUrl('/');
+    await settle();
+    http.expectNone(() => true);
+    button('octocat').click();
+    await settle();
+    await answer('users/octocat', fakeUser({ login: 'octocat' }));
+    expect(page().querySelector('input')?.value).toBe('octocat');
+    expect(page().querySelector('.result h2 a')?.getAttribute('href')).toBe('/profile/octocat');
+  });
+
+  it('enlarges the name in the lens until the search has an answer', async () => {
+    const lens = () => page().querySelector('app-lens text')?.textContent.trim();
+    await harness.navigateByUrl('/');
+    expect(lens()).toBe('git');
+    await search('nobody');
+    expect(lens()).toBe('nobody');
+    await answer('users/nobody', {}, { status: 404, statusText: 'Not Found' });
+    expect(lens()).toBe('?');
+  });
+
   it('checks the username before asking GitHub', async () => {
     await harness.navigateByUrl('/');
     await search('');
