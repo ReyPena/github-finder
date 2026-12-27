@@ -40,6 +40,15 @@ import { GithubUser } from '../github/models';
       color: inherit;
       text-decoration: none;
     }
+    @media (pointer: coarse) {
+      ul {
+        row-gap: 0;
+      }
+      a {
+        display: inline-block;
+        padding-block: 0.65rem;
+      }
+    }
     a:hover {
       text-decoration: underline;
     }

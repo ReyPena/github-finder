@@ -28,27 +28,24 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   `,
   styles: `
     :host {
-      display: grid;
-      grid-template-columns: 11rem minmax(0, 1fr);
-      min-height: 100dvh;
-      background: linear-gradient(to right, var(--sun) 11rem, var(--paper) 0);
-    }
-    nav {
-      position: sticky;
-      top: 0;
-      align-self: start;
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
+      min-height: 100dvh;
+    }
+    nav {
+      display: flex;
       gap: 0.25rem;
-      height: 100dvh;
-      padding: 3rem 1.25rem;
+      padding: 1rem var(--gutter);
+      background: var(--sun);
     }
     a {
-      padding: 0.4rem 0.75rem;
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0 1rem;
       border-radius: 2rem;
       color: var(--ink);
-      font: 600 1.1rem var(--display);
+      font: 600 1.0625rem var(--display);
       text-decoration: none;
     }
     a:hover {
@@ -59,22 +56,10 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
       background: var(--ink);
       color: var(--paper);
     }
-    @media (max-width: 50rem) {
-      :host {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto 1fr;
-        background: none;
-      }
-      nav {
-        position: static;
-        flex-direction: row;
-        height: auto;
-        background: var(--sun);
-        padding: 1rem 1.25rem 0;
-      }
-      a {
-        font-size: 1rem;
-      }
+    main {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
     }
   `,
 })

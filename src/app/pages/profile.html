@@ -2,30 +2,34 @@
   <app-lens
     [avatar]="user.hasValue() ? user.value().avatar_url : undefined"
     [login]="user.hasValue() ? user.value().login : undefined"
+    [text]="id()"
     [searching]="user.isLoading()"
     [missing]="!!user.error()"
   />
-  <div class="who" aria-live="polite">
+  <div class="title" aria-live="polite">
+    <h1>{{ (user.hasValue() && (user.value().name || user.value().login)) || id() }}</h1>
+  </div>
+  <div class="handle">
+    @if (user.hasValue()) {
+      <a class="handle-text" [href]="user.value().html_url">github.com/{{ user.value().login }}</a>
+      <app-save-button [user]="user.value()" />
+    } @else {
+      <span class="handle-text">github.com/{{ id() }}</span>
+    }
+  </div>
+  <div class="details" aria-live="polite">
     @if (user.hasValue()) {
       @let person = user.value();
-      <h1>{{ person.name || person.login }}</h1>
-      <p>
-        <a [href]="person.html_url">{{ person.login }}</a>
-      </p>
+      <app-user-counts [user]="person" />
       @if (person.email) {
         <p>
           <a [href]="'mailto:' + person.email">{{ person.email }}</a>
         </p>
       }
-      <app-user-counts [user]="person" />
-      <app-save-button [user]="person" />
+    } @else if (user.error()) {
+      <app-error-message [error]="user.error()" [login]="id()" (retry)="user.reload()" />
     } @else {
-      <h1>{{ id() }}</h1>
-      @if (user.error()) {
-        <app-error-message [error]="user.error()" [login]="id()" (retry)="user.reload()" />
-      } @else {
-        <p>Loading profile</p>
-      }
+      <p>Loading profile</p>
     }
   </div>
 </section>

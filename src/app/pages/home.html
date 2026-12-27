@@ -2,34 +2,34 @@
   <app-lens
     [avatar]="result.hasValue() ? result.value().avatar_url : undefined"
     [login]="result.hasValue() ? result.value().login : undefined"
+    [text]="model().name"
     [searching]="result.isLoading()"
-    [missing]="!!result.error()"
+    [missing]="!!result.error() && model().name === user()"
   />
-  <div>
+  <div class="title">
     <h1>Look up a GitHub user</h1>
-    <form role="search" novalidate (submit)="submit($event)">
-      <label for="name">Username</label>
-      <div class="field">
-        <input
-          id="name"
-          type="text"
-          autocomplete="off"
-          autocapitalize="none"
-          spellcheck="false"
-          aria-describedby="name-error"
-          [attr.aria-invalid]="search.name().touched() && search.name().invalid()"
-          [formField]="search.name"
-        />
-        <button type="submit" class="button">Search</button>
-      </div>
-      <p id="name-error" class="invalid">
-        @if (search.name().touched()) {
-          {{ search.name().errors()[0]?.message }}
-        }
-      </p>
-    </form>
-
-    <div class="result" aria-live="polite">
+    <label for="name">Username</label>
+  </div>
+  <form class="handle" role="search" novalidate (submit)="submit($event)">
+    <input
+      id="name"
+      type="text"
+      autocomplete="off"
+      autocapitalize="none"
+      spellcheck="false"
+      aria-describedby="name-error"
+      [attr.aria-invalid]="search.name().touched() && search.name().invalid()"
+      [formField]="search.name"
+    />
+    <button type="submit" class="button">Search</button>
+  </form>
+  <div class="details">
+    <p id="name-error" class="invalid">
+      @if (search.name().touched() && search.name().invalid()) {
+        {{ search.name().errors()[0]?.message }}
+      }
+    </p>
+    <div class="result" aria-live="polite" tabindex="-1" #answer>
       @if (result.isLoading()) {
         <p>Searching for {{ user() }}</p>
       } @else if (result.error()) {
@@ -54,6 +54,17 @@
           <a class="button" [routerLink]="['/profile', found.login]">View profile</a>
           <app-save-button [user]="found" />
         </div>
+      } @else {
+        <p id="examples">Or start with someone well known</p>
+        <ul class="actions" aria-labelledby="examples">
+          @for (login of examples; track login) {
+            <li>
+              <button type="button" class="button quiet" (click)="find(login); answer.focus()">
+                {{ login }}
+              </button>
+            </li>
+          }
+        </ul>
       }
     </div>
   </div>
@@ -62,20 +73,24 @@
 <section class="content" aria-labelledby="saved">
   <h2 id="saved">Saved users</h2>
   @if (saved.users().length) {
-    <ul>
+    <ul class="people">
       @for (person of saved.users(); track person.login) {
         <li>
-          <img [src]="avatar(person.avatar_url)" alt="" width="72" height="72" />
-          <div>
+          <span class="small-lens">
+            <img [src]="avatar(person.avatar_url)" alt="" width="88" height="88" />
+          </span>
+          <div class="name">
             <h3>
               <a [routerLink]="['/profile', person.login]">{{ person.name || person.login }}</a>
             </h3>
-            <p>{{ person.login }}</p>
+            @if (person.name) {
+              <p>{{ person.login }}</p>
+            }
           </div>
           <app-user-counts [user]="person" />
           <button
             type="button"
-            class="button quiet"
+            class="button quiet delete"
             [attr.aria-label]="'Delete ' + person.login"
             (click)="saved.remove(person.login)"
           >

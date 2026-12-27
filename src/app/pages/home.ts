@@ -9,6 +9,9 @@ import { avatarUrl, Lens } from '../ui/lens';
 import { SaveButton } from '../ui/save-button';
 import { UserCounts } from '../ui/user-counts';
 
+/** Well-known accounts to try on a first visit. */
+const EXAMPLES = ['octocat', 'torvalds', 'gvanrossum', 'sindresorhus'];
+
 @Component({
   selector: 'app-home',
   imports: [ErrorMessage, FormField, Lens, RouterLink, SaveButton, UserCounts],
@@ -22,6 +25,8 @@ export class Home {
   private readonly api = inject(GithubApi);
   private readonly router = inject(Router);
   protected readonly saved = inject(SavedUsers);
+
+  protected readonly examples = EXAMPLES;
 
   protected readonly model = linkedSignal(() => ({ name: this.user() ?? '' }));
   protected readonly search = form(this.model, (path) => {
@@ -42,11 +47,15 @@ export class Home {
     if (this.search().invalid()) return;
 
     const login = this.model().name.trim().replace(/^@/, '');
+    this.find(login);
+  }
+
+  protected find(login: string): void {
     if (login === this.user()) this.result.reload();
     else this.router.navigate([], { queryParams: { user: login } });
   }
 
   protected avatar(url: string): string | null {
-    return avatarUrl(url, 144);
+    return avatarUrl(url, 176);
   }
 }

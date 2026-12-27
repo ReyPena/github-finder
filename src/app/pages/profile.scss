@@ -1,15 +1,8 @@
-.who {
+.details {
+  overflow-wrap: anywhere;
+
   p {
-    margin: 0 0 0.25rem;
-  }
-
-  a {
-    color: inherit;
-  }
-
-  app-user-counts {
-    display: block;
-    margin: 1rem 0;
+    margin: 0;
   }
 }
 
