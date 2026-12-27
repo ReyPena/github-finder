@@ -1,6 +1,5 @@
 import { Component, computed, input, linkedSignal } from '@angular/core';
 
-/** The app's magnifying glass. It holds the word "git" until there is someone to show. */
 /** Letters of the display face that fit across the glass, and the room each one takes. */
 const LETTERS = 3;
 const LETTER_WIDTH = 62;
